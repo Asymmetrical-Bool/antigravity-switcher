@@ -780,14 +780,32 @@
       <div class="field-group">
         <div class="field-label-row">
           <label for="modelSelect">默认模型 (defaultModelId)</label>
-          <span class="field-meta">GenAI 协议</span>
+          <span class="field-meta">GenAI · 含思考强度</span>
         </div>
         <div class="field-input-wrap">
           <select id="modelSelect" class="apple-select">
-            <option value="gemini-4-neon">gemini-4-neon</option>
-            <option value="gemini-4-hydrogen">gemini-4-hydrogen</option>
-            <option value="gemini-4-carbon">gemini-4-carbon</option>
-            <option value="gemini-3.1-pro">gemini-3.1-pro</option>
+            <optgroup label="默认模型（可在 IDE / CLI 内切换思考强度）">
+              <option value="gemini-4-neon">gemini-4-neon</option>
+              <option value="gemini-4-hydrogen">gemini-4-hydrogen</option>
+              <option value="gemini-4-carbon">gemini-4-carbon</option>
+            </optgroup>
+            <optgroup label="Gemini 4 Neon · 指定默认强度">
+              <option value="gemini-4-neon-low">gemini-4-neon-low</option>
+              <option value="gemini-4-neon-medium">gemini-4-neon-medium</option>
+              <option value="gemini-4-neon-high">gemini-4-neon-high</option>
+              <option value="gemini-4-neon-xhigh">gemini-4-neon-xhigh</option>
+            </optgroup>
+            <optgroup label="Gemini 4 Hydrogen · 指定默认强度">
+              <option value="gemini-4-hydrogen-low">gemini-4-hydrogen-low</option>
+              <option value="gemini-4-hydrogen-medium">gemini-4-hydrogen-medium</option>
+              <option value="gemini-4-hydrogen-high">gemini-4-hydrogen-high</option>
+              <option value="gemini-4-hydrogen-xhigh">gemini-4-hydrogen-xhigh</option>
+            </optgroup>
+            <optgroup label="Gemini 4 Carbon · 指定默认强度">
+              <option value="gemini-4-carbon-low">gemini-4-carbon-low</option>
+              <option value="gemini-4-carbon-medium">gemini-4-carbon-medium</option>
+              <option value="gemini-4-carbon-high">gemini-4-carbon-high</option>
+            </optgroup>
           </select>
           <svg class="select-chevron" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
             <polyline points="6 9 12 15 18 9"></polyline>
@@ -955,7 +973,17 @@
         "gemini-4-neon",
         "gemini-4-hydrogen",
         "gemini-4-carbon",
-        "gemini-3.1-pro",
+        "gemini-4-neon-low",
+        "gemini-4-neon-medium",
+        "gemini-4-neon-high",
+        "gemini-4-neon-xhigh",
+        "gemini-4-hydrogen-low",
+        "gemini-4-hydrogen-medium",
+        "gemini-4-hydrogen-high",
+        "gemini-4-hydrogen-xhigh",
+        "gemini-4-carbon-low",
+        "gemini-4-carbon-medium",
+        "gemini-4-carbon-high",
       ];
 
       const state = {

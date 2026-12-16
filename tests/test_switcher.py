@@ -103,19 +103,35 @@ class TestSwitcherAPI(unittest.TestCase):
         self.assertEqual(res["default_model"], "gemini-4-neon")
         self.assertEqual(
             res["preset_models"],
-            ["gemini-4-neon", "gemini-4-hydrogen", "gemini-4-carbon", "gemini-3.1-pro"],
+            [
+                "gemini-4-neon",
+                "gemini-4-hydrogen",
+                "gemini-4-carbon",
+                "gemini-4-neon-low",
+                "gemini-4-neon-medium",
+                "gemini-4-neon-high",
+                "gemini-4-neon-xhigh",
+                "gemini-4-hydrogen-low",
+                "gemini-4-hydrogen-medium",
+                "gemini-4-hydrogen-high",
+                "gemini-4-hydrogen-xhigh",
+                "gemini-4-carbon-low",
+                "gemini-4-carbon-medium",
+                "gemini-4-carbon-high",
+            ],
         )
         self.assertFalse(res["admin_config_exists"])
         self.assertEqual(res["assets"]["idle"], "")
 
     def test_removed_models_normalize_to_default(self):
-        self.local_state.write_text(
-            json.dumps({"api_key": "sk-old", "default_model": "gemini-4-argon"}),
-            encoding="utf-8",
-        )
-        with mock.patch.object(main.psutil, "process_iter", return_value=[]):
-            res = self.api.get_status()
-        self.assertEqual(res["default_model"], "gemini-4-neon")
+        for obsolete in ("gemini-4-argon", "gemini-3.1-pro"):
+            self.local_state.write_text(
+                json.dumps({"api_key": "sk-old", "default_model": obsolete}),
+                encoding="utf-8",
+            )
+            with mock.patch.object(main.psutil, "process_iter", return_value=[]):
+                res = self.api.get_status()
+            self.assertEqual(res["default_model"], "gemini-4-neon")
 
     def test_save_draft_settings_persists_key_without_touching_admin_config(self):
         res = self.api.save_draft_settings("sk-draft-777", "gemini-4-carbon")
@@ -159,6 +175,7 @@ class TestSwitcherAPI(unittest.TestCase):
                 },
                 "models": {
                     "defaultModelId": "gemini-4-hydrogen",
+                    "list": main.MICU_MODEL_LIST,
                 },
             },
         )
@@ -211,7 +228,7 @@ class TestSwitcherAPI(unittest.TestCase):
         fake_exe = self.root / "Antigravity" / "Antigravity.exe"
         fake_exe.parent.mkdir(parents=True, exist_ok=True)
         fake_exe.write_bytes(b"MZ")
-        self.api.save_draft_settings("sk-kept", "gemini-3.1-pro")
+        self.api.save_draft_settings("sk-kept", "gemini-4-neon-xhigh")
         self.api._save_local_state(antigravity_exe_path=str(fake_exe))
 
         with (
@@ -251,6 +268,47 @@ class TestSwitcherAPI(unittest.TestCase):
         self.assertFalse(p_main.killed)
         m_popen.assert_not_called()
 
+    def test_proxy_rewrites_and_restarts_when_existing_config_missing_model_list(self):
+        fake_exe = self.root / "Antigravity" / "Antigravity.exe"
+        fake_exe.parent.mkdir(parents=True, exist_ok=True)
+        fake_exe.write_bytes(b"MZ")
+
+        self.admin_dir.mkdir(parents=True, exist_ok=True)
+        self.admin_cfg.write_text(
+            json.dumps(
+                {
+                    "gateway": {
+                        "enabled": True,
+                        "url": "https://www.micuapi.ai",
+                        "apiKey": "sk-legacy",
+                        "wireProtocol": "genai",
+                    },
+                    "models": {
+                        "defaultModelId": "gemini-4-neon",
+                    },
+                }
+            ),
+            encoding="utf-8",
+        )
+
+        p_main = FakeProcess(77703, "Antigravity.exe", str(fake_exe))
+        with (
+            mock.patch.object(main.psutil, "process_iter", return_value=[p_main]),
+            mock.patch.object(main.psutil, "wait_procs", return_value=([], [])),
+            mock.patch.object(main.time, "sleep"),
+            mock.patch.object(self.api, "_launch_unelevated_windows", return_value=False),
+            mock.patch.object(main.subprocess, "Popen") as m_popen,
+        ):
+            res = self.api.switch_to_proxy("sk-legacy", "gemini-4-neon")
+
+        self.assertTrue(res["ok"])
+        self.assertFalse(res["already_active"])
+        self.assertTrue(res["restarted"])
+        self.assertTrue(p_main.killed)
+        m_popen.assert_called_once()
+        data = json.loads(self.admin_cfg.read_text(encoding="utf-8"))
+        self.assertEqual(data["models"]["list"], main.MICU_MODEL_LIST)
+
     def test_manual_launch_capture_then_future_auto_launch_when_closed(self):
         fake_exe = self.root / "CustomDir" / "Antigravity.exe"
         fake_exe.parent.mkdir(parents=True, exist_ok=True)
@@ -282,7 +340,7 @@ class TestSwitcherAPI(unittest.TestCase):
 
     def test_switch_to_official_from_proxy_removes_file_and_empty_parent_dir(self):
         with mock.patch.object(main.psutil, "process_iter", return_value=[]), self._patch_no_discovery():
-            self.api.switch_to_proxy("sk-micu-999", "gemini-3.1-pro")
+            self.api.switch_to_proxy("sk-micu-999", "gemini-4-neon-xhigh")
             self.assertTrue(self.admin_cfg.is_file())
             self.assertTrue(self.admin_dir.is_dir())
 
@@ -298,7 +356,7 @@ class TestSwitcherAPI(unittest.TestCase):
             status = self.api.get_status()
         self.assertEqual(status["mode"], "official")
         self.assertEqual(status["api_key"], "sk-micu-999")
-        self.assertEqual(status["default_model"], "gemini-3.1-pro")
+        self.assertEqual(status["default_model"], "gemini-4-neon-xhigh")
 
     def test_process_kill_relaunch_and_self_exclusion(self):
         fake_ide_exe = self.root / "Antigravity" / "Antigravity.exe"
