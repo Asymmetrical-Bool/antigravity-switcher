@@ -29,11 +29,24 @@ ADMIN_CONFIG_DIR = Path(r"C:\ProgramData\Antigravity")
 ADMIN_CONFIG_PATH = ADMIN_CONFIG_DIR / "admin_settings.json"
 MICU_GATEWAY_URL = "https://www.micuapi.ai"
 DEFAULT_MODEL = "gemini-4-neon"
+MICU_MODEL_LIST = [
+    {"modelId": "gemini-4-neon-low"},
+    {"modelId": "gemini-4-neon-medium"},
+    {"modelId": "gemini-4-neon-high"},
+    {"modelId": "gemini-4-neon-xhigh"},
+    {"modelId": "gemini-4-hydrogen-low"},
+    {"modelId": "gemini-4-hydrogen-medium"},
+    {"modelId": "gemini-4-hydrogen-high"},
+    {"modelId": "gemini-4-hydrogen-xhigh"},
+    {"modelId": "gemini-4-carbon-low"},
+    {"modelId": "gemini-4-carbon-medium"},
+    {"modelId": "gemini-4-carbon-high"},
+]
 PRESET_MODELS = [
     "gemini-4-neon",
     "gemini-4-hydrogen",
     "gemini-4-carbon",
-    "gemini-3.1-pro",
+    *(item["modelId"] for item in MICU_MODEL_LIST),
 ]
 PORTRAIT_NAMES = ("idle", "proxy_mode", "official_mode", "error")
 
@@ -845,6 +858,7 @@ class SwitcherAPI:
             is_proxy, admin_data = self._get_admin_mode_info()
             gateway = admin_data.get("gateway") if isinstance(admin_data, dict) else {}
             models_cfg = admin_data.get("models") if isinstance(admin_data, dict) else {}
+            expected_model_list = [dict(item) for item in MICU_MODEL_LIST]
             config_matches = (
                 is_proxy
                 and isinstance(gateway, dict)
@@ -853,6 +867,7 @@ class SwitcherAPI:
                 and gateway.get("wireProtocol") == "genai"
                 and isinstance(models_cfg, dict)
                 and models_cfg.get("defaultModelId") == cleaned_model
+                and models_cfg.get("list") == expected_model_list
             )
 
             targets, exe_candidates = self._scan_running_antigravity()
@@ -886,6 +901,7 @@ class SwitcherAPI:
                 },
                 "models": {
                     "defaultModelId": cleaned_model,
+                    "list": expected_model_list,
                 },
             }
             self._write_json_utf8_no_bom(self._admin_config_path, config_payload)

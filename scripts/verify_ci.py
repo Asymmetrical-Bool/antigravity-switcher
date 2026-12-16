@@ -14,7 +14,17 @@ def check_ui() -> None:
         "gemini-4-neon",
         "gemini-4-hydrogen",
         "gemini-4-carbon",
-        "gemini-3.1-pro",
+        "gemini-4-neon-low",
+        "gemini-4-neon-medium",
+        "gemini-4-neon-high",
+        "gemini-4-neon-xhigh",
+        "gemini-4-hydrogen-low",
+        "gemini-4-hydrogen-medium",
+        "gemini-4-hydrogen-high",
+        "gemini-4-hydrogen-xhigh",
+        "gemini-4-carbon-low",
+        "gemini-4-carbon-medium",
+        "gemini-4-carbon-high",
         "::-ms-reveal",
         "api.get_status",
         "api.save_draft_settings",
@@ -25,7 +35,7 @@ def check_ui() -> None:
     for token in required_tokens:
         assert token in html, f"Missing token in ui/index.html: {token}"
 
-    for removed in ("gemini-4-argon", "gemini-3.8-flash"):
+    for removed in ("gemini-4-argon", "gemini-3.8-flash", "gemini-3.1-pro"):
         assert removed not in html, f"Removed model still present in ui/index.html: {removed}"
 
     print("UI & bridge sanity check passed.")
